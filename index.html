@@ -27,15 +27,7 @@ body {
     inset: 0;
     z-index: -2;
     background:
-        linear-gradient(rgba(0,0,0,.65), rgba(0,0,0,.88)),
-        url("assets/wallpaper.jpg") center/cover no-repeat;
-}
-
-.background::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle, transparent 10%, #080707 100%);
+        radial-gradient(ellipse at center, #35170e 0%, #160b09 50%, #080707 100%);
 }
 
 header {
@@ -60,11 +52,6 @@ header {
     border-radius: 5px;
     font-family: Orbitron;
     font-size: 11px;
-    animation: pulse 1.5s infinite;
-}
-
-@keyframes pulse {
-    50% { box-shadow: 0 0 18px #ff3333; }
 }
 
 main {
@@ -75,14 +62,6 @@ main {
     align-items: center;
     text-align: center;
     padding: 25px 15px 65px;
-}
-
-.logo {
-    width: min(75%, 390px);
-    max-height: 180px;
-    object-fit: contain;
-    margin-bottom: 30px;
-    filter: drop-shadow(0 0 20px #d18b36);
 }
 
 .eyebrow {
@@ -122,7 +101,6 @@ h1 {
     padding: 22px 5px;
     border-radius: 10px;
     backdrop-filter: blur(10px);
-    box-shadow: 0 0 20px rgba(180, 75, 25, .12);
 }
 
 .number {
@@ -169,7 +147,6 @@ footer {
     border: 1px solid #a96c32;
     border-radius: 12px;
     z-index: 5;
-    backdrop-filter: blur(12px);
 }
 
 .sound-panel h3 {
@@ -191,14 +168,16 @@ button {
     margin-right: 5px;
 }
 
-button:hover {
-    background: #b43a21;
-}
-
 input[type="range"] {
     width: 100%;
     margin-top: 10px;
     accent-color: #d58a45;
+}
+
+#connectionStatus {
+    color: #aaa;
+    font-size: 11px;
+    margin-top: 12px;
 }
 
 @media(max-width: 550px) {
@@ -232,13 +211,6 @@ input[type="range"] {
 </header>
 
 <main>
-
-    <img
-        class="logo"
-        src="assets/avengers-logo.png"
-        alt="Avengers Logo"
-        onerror="this.style.display='none'"
-    >
 
     <div class="eyebrow">THE COUNTDOWN BEGINS</div>
 
@@ -282,20 +254,18 @@ input[type="range"] {
 </main>
 
 <div class="sound-panel">
+
     <h3>◈ SOUND CONTROL</h3>
 
-    <button id="soundToggle">SOUND ON</button>
+    <button id="soundToggle">SOUND OFF</button>
     <button id="preview">PREVIEW</button>
 
-    <input
-        type="range"
-        id="volume"
-        min="0"
-        max="100"
-        value="35"
-    >
+    <input type="range" id="volume" min="0" max="100" value="35">
 
     <small id="volumeText">Volume: 35%</small>
+
+    <div id="connectionStatus">Connecting...</div>
+
 </div>
 
 <footer>
@@ -304,26 +274,30 @@ input[type="range"] {
 
 <audio id="tick" src="assets/ticking.mp3" preload="auto"></audio>
 
-<script>
+<script type="module">
 
-// Countdown target: 17 December 2027
-// Verify the official release date before publishing.
+import { supabase } from './supabase.js';
 
-const targetDate = new Date("2027-12-17T00:00:00+05:30");
+const $ = id => document.getElementById(id);
+
+const tick = $('tick');
+
+let targetDate = new Date("2027-12-17T00:00:00+05:30");
+let soundEnabled = false;
+let visitorSoundEnabled = false;
+let globalVolume = 35;
 
 function updateCountdown() {
 
     const now = new Date();
-    let diff = targetDate - now;
 
-    if (diff <= 0) {
-        document.querySelector("h1").innerHTML =
-            "THE WAIT IS OVER";
+    if (now >= targetDate) {
+        document.querySelector('h1').innerHTML = 'THE WAIT IS OVER';
         return;
     }
 
-    let months = 0;
     let cursor = new Date(now);
+    let months = 0;
 
     while (true) {
         let next = new Date(cursor);
@@ -331,74 +305,141 @@ function updateCountdown() {
 
         if (next > targetDate) break;
 
-        if (next <= now) break;
-
-        months++;
         cursor = next;
+        months++;
     }
 
-    let remaining = targetDate - cursor;
+    const remaining = targetDate - cursor;
 
-    const days = Math.floor(remaining / 86400000);
-    const hours = Math.floor((remaining % 86400000) / 3600000);
-    const minutes = Math.floor((remaining % 3600000) / 60000);
-    const seconds = Math.floor((remaining % 60000) / 1000);
-
-    document.getElementById("months").textContent = months;
-    document.getElementById("days").textContent = days;
-    document.getElementById("hours").textContent = hours;
-    document.getElementById("minutes").textContent = minutes;
-    document.getElementById("seconds").textContent = seconds;
+    $('months').textContent = months;
+    $('days').textContent = Math.floor(remaining / 86400000);
+    $('hours').textContent = Math.floor((remaining % 86400000) / 3600000);
+    $('minutes').textContent = Math.floor((remaining % 3600000) / 60000);
+    $('seconds').textContent = Math.floor((remaining % 60000) / 1000);
 }
 
 setInterval(updateCountdown, 1000);
-updateCountdown();
 
+function applySoundSettings(data) {
 
-// SOUND CONTROLS
+    soundEnabled = data.sound_enabled;
+    globalVolume = data.volume;
 
-const tick = document.getElementById("tick");
-const toggle = document.getElementById("soundToggle");
-const volume = document.getElementById("volume");
+    $('volume').value = globalVolume;
+    $('volumeText').textContent = 'Volume: ' + globalVolume + '%';
 
-let soundEnabled = false;
-
-tick.volume = 0.35;
-
-volume.addEventListener("input", () => {
-    tick.volume = volume.value / 100;
-
-    document.getElementById("volumeText").textContent =
-        "Volume: " + volume.value + "%";
-});
-
-toggle.addEventListener("click", () => {
-
-    soundEnabled = !soundEnabled;
-
-    toggle.textContent = soundEnabled ? "SOUND ON" : "SOUND OFF";
+    tick.volume = globalVolume / 100;
 
     if (!soundEnabled) {
+        visitorSoundEnabled = false;
         tick.pause();
+        $('soundToggle').textContent = 'SOUND OFF';
+    }
+}
+
+async function loadSettings() {
+
+    const { data, error } = await supabase
+        .from('nox_settings')
+        .select('*')
+        .eq('id', 1)
+        .single();
+
+    if (error) {
+        $('connectionStatus').textContent = 'Database connection error';
+        console.error(error);
+        return;
+    }
+
+    targetDate = new Date(data.target_date);
+
+    $('subscriberCount').textContent = data.subscribers;
+
+    applySoundSettings(data);
+
+    $('connectionStatus').textContent = '● DATABASE CONNECTED';
+
+    updateCountdown();
+}
+
+$('soundToggle').addEventListener('click', async () => {
+
+    if (!soundEnabled) {
+        $('connectionStatus').textContent =
+            'Sound is disabled by the administrator.';
+        return;
+    }
+
+    visitorSoundEnabled = !visitorSoundEnabled;
+
+    if (visitorSoundEnabled) {
+        tick.volume = globalVolume / 100;
+        tick.currentTime = 0;
+
+        try {
+            await tick.play();
+            $('soundToggle').textContent = 'SOUND ON';
+        } catch {
+            visitorSoundEnabled = false;
+            $('connectionStatus').textContent = 'Tap again to allow audio.';
+        }
+
     } else {
-        tick.currentTime = 0;
-        tick.play().catch(() => {});
+        tick.pause();
+        $('soundToggle').textContent = 'SOUND OFF';
     }
+
 });
 
-document.getElementById("preview").addEventListener("click", () => {
+$('preview').addEventListener('click', async () => {
+
+    tick.volume = globalVolume / 100;
     tick.currentTime = 0;
-    tick.play().catch(() => {
-        alert("Tap SOUND ON first if your browser blocks audio.");
-    });
+
+    try {
+        await tick.play();
+    } catch {
+        $('connectionStatus').textContent = 'Audio playback blocked.';
+    }
+
 });
 
-tick.addEventListener("ended", () => {
-    if (soundEnabled) {
-        tick.currentTime = 0;
-        tick.play().catch(() => {});
-    }
+$('volume').addEventListener('input', () => {
+
+    tick.volume = $('volume').value / 100;
+
+    $('volumeText').textContent =
+        'Volume: ' + $('volume').value + '%';
+
 });
+
+await loadSettings();
+
+supabase
+    .channel('nox-public-settings')
+    .on(
+        'postgres_changes',
+        {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'nox_settings',
+            filter: 'id=eq.1'
+        },
+        payload => {
+
+            const data = payload.new;
+
+            targetDate = new Date(data.target_date);
+
+            $('subscriberCount').textContent = data.subscribers;
+
+            applySoundSettings(data);
+
+            updateCountdown();
+
+        }
+    )
+    .subscribe();
 
 </script>
 
