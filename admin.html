@@ -1,1 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOXLIVE Admin Panel</title>
 
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #090707;
+    color: white;
+    font-family: 'Rajdhani', sans-serif;
+}
+
+header {
+    padding: 22px;
+    background: #160d0b;
+    border-bottom: 1px solid #a96c32;
+    font-family: Orbitron;
+    color: #e8b65b;
+}
+
+.container {
+    width: min(900px, 92%);
+    margin: 30px auto;
+}
+
+.card {
+    background: #17100e;
+    border: 1px solid #74421f;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 20px;
+}
+
+h2 {
+    color: #e8b65b;
+    font-family: Orbitron;
+    font-size: 17px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 15px;
+    background: #090707;
+    border: 1px solid #74421f;
+    border-radius: 6px;
+    color: white;
+}
+
+button {
+    padding: 11px 18px;
+    background: #922e1d;
+    color: white;
+    border: 1px solid #d58a45;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #bd4225;
+}
+
+#dashboard {
+    display: none;
+}
+
+.status {
+    color: #ff5555;
+    font-family: Orbitron;
+}
+
+small {
+    color: #b7a28d;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    NOXLIVE : ADMIN CONTROL PANEL
+</header>
+
+<div class="container">
+
+<div class="card" id="login">
+    <h2>ADMIN LOGIN</h2>
+
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+
+    <button onclick="login()">LOGIN</button>
+    <p id="error"></p>
+</div>
+
+<div id="dashboard">
+
+<div class="card">
+    <h2>COUNTDOWN SETTINGS</h2>
+
+    <label>Target Date</label>
+    <input type="datetime-local" id="targetDate">
+
+    <label>Subscriber Count</label>
+    <input type="number" id="subscribers" min="0">
+
+    <button onclick="saveCountdown()">SAVE SETTINGS</button>
+</div>
+
+<div class="card">
+    <h2>SOUND SETTINGS</h2>
+
+    <button onclick="toggleSound()">TOGGLE SOUND</button>
+
+    <label>Volume</label>
+    <input type="range" id="volume" min="0" max="100" value="35">
+
+    <button onclick="previewSound()">PREVIEW SOUND</button>
+
+    <audio id="tick" src="assets/ticking.mp3"></audio>
+</div>
+
+<div class="card">
+    <h2>BROADCAST CONTROL</h2>
+
+    <p>Status: <span class="status" id="status">OFFLINE</span></p>
+
+    <button onclick="broadcast(true)">START BROADCAST</button>
+    <button onclick="broadcast(false)">STOP BROADCAST</button>
+
+    <small>Demo controls only. These buttons do not start or stop a YouTube livestream.</small>
+</div>
+
+<div class="card">
+    <button onclick="logout()">LOGOUT</button>
+</div>
+
+</div>
+</div>
+
+<script>
+
+let soundEnabled = false;
+
+function login() {
+
+    const user = document.getElementById("username").value;
+    const pass = document.getElementById("password").value;
+
+    if (user === "admin" && pass === "change-this-demo-password") {
+
+        document.getElementById("login").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+
+        loadSettings();
+
+    } else {
+
+        document.getElementById("error").textContent = "Incorrect login details.";
+
+    }
+}
+
+function loadSettings() {
+
+    const settings = JSON.parse(localStorage.getItem("noxSettings")) || {};
+
+    document.getElementById("targetDate").value =
+        settings.targetDate || "2027-12-17T00:00";
+
+    document.getElementById("subscribers").value =
+        settings.subscribers ?? 30;
+
+    document.getElementById("volume").value =
+        settings.volume ?? 35;
+
+    soundEnabled = settings.musicEnabled ?? false;
+}
+
+function saveCountdown() {
+
+    const settings = JSON.parse(localStorage.getItem("noxSettings")) || {};
+
+    settings.targetDate =
+        document.getElementById("targetDate").value;
+
+    settings.subscribers =
+        Number(document.getElementById("subscribers").value);
+
+    settings.volume =
+        Number(document.getElementById("volume").value);
+
+    settings.musicEnabled = soundEnabled;
+
+    localStorage.setItem("noxSettings", JSON.stringify(settings));
+
+    alert("Settings saved in this browser!");
+}
+
+function toggleSound() {
+
+    soundEnabled = !soundEnabled;
+
+    alert(soundEnabled ? "Sound enabled" : "Sound disabled");
+}
+
+function previewSound() {
+
+    const audio = document.getElementById("tick");
+
+    audio.volume =
+        document.getElementById("volume").value / 100;
+
+    audio.currentTime = 0;
+
+    audio.play().catch(() => {
+        alert("Unable to play sound.");
+    });
+}
+
+function broadcast(state) {
+
+    document.getElementById("status").textContent =
+        state ? "DEMO ONLINE" : "OFFLINE";
+
+    alert("Demo status changed. YouTube broadcasting is not connected.");
+}
+
+function logout() {
+
+    document.getElementById("dashboard").style.display = "none";
+    document.getElementById("login").style.display = "block";
+
+}
+
+</script>
+
+</body>
+</html>
