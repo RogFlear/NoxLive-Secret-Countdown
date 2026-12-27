@@ -2,245 +2,359 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NOXLIVE Admin Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOXLIVE Admin</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing:border-box; }
 
 body {
-    margin: 0;
-    background: #090707;
-    color: white;
-    font-family: 'Rajdhani', sans-serif;
+    margin:0;
+    background:#090707;
+    color:white;
+    font-family:Rajdhani,sans-serif;
 }
 
 header {
-    padding: 22px;
-    background: #160d0b;
-    border-bottom: 1px solid #a96c32;
-    font-family: Orbitron;
-    color: #e8b65b;
+    padding:22px;
+    background:#160d0b;
+    border-bottom:1px solid #a96c32;
+    color:#e8b65b;
+    font-family:Orbitron;
+    font-weight:bold;
 }
 
 .container {
-    width: min(900px, 92%);
-    margin: 30px auto;
+    width:min(850px,92%);
+    margin:30px auto;
 }
 
 .card {
-    background: #17100e;
-    border: 1px solid #74421f;
-    border-radius: 12px;
-    padding: 22px;
-    margin-bottom: 20px;
+    background:#17100e;
+    border:1px solid #74421f;
+    border-radius:12px;
+    padding:22px;
+    margin-bottom:20px;
 }
 
 h2 {
-    color: #e8b65b;
-    font-family: Orbitron;
-    font-size: 17px;
+    color:#e8b65b;
+    font-family:Orbitron;
+    font-size:16px;
 }
 
 input {
-    width: 100%;
-    padding: 12px;
-    margin: 8px 0 15px;
-    background: #090707;
-    border: 1px solid #74421f;
-    border-radius: 6px;
-    color: white;
+    width:100%;
+    padding:12px;
+    margin:9px 0 16px;
+    background:#090707;
+    border:1px solid #74421f;
+    border-radius:6px;
+    color:white;
 }
 
 button {
-    padding: 11px 18px;
-    background: #922e1d;
-    color: white;
-    border: 1px solid #d58a45;
-    border-radius: 6px;
-    font-weight: bold;
-    cursor: pointer;
-    margin: 5px;
+    padding:12px 18px;
+    background:#922e1d;
+    color:white;
+    border:1px solid #d58a45;
+    border-radius:6px;
+    font-weight:bold;
+    cursor:pointer;
+    margin:5px;
 }
 
-button:hover {
-    background: #bd4225;
+button:hover { background:#bd4225; }
+
+#dashboard { display:none; }
+
+.message {
+    color:#e8b65b;
+    margin-top:12px;
+    overflow-wrap:anywhere;
 }
 
-#dashboard {
-    display: none;
-}
+.status { color:#e8b65b; }
 
-.status {
-    color: #ff5555;
-    font-family: Orbitron;
-}
-
-small {
-    color: #b7a28d;
-}
+small { color:#b7a28d; }
 </style>
 </head>
 
 <body>
 
-<header>
-    NOXLIVE : ADMIN CONTROL PANEL
-</header>
+<header>NOXLIVE : ADMIN CONTROL PANEL</header>
 
 <div class="container">
 
-<div class="card" id="login">
-    <h2>ADMIN LOGIN</h2>
+    <div class="card" id="login">
+        <h2>SECURE ADMIN LOGIN</h2>
 
-    <input id="username" placeholder="Username">
-    <input id="password" type="password" placeholder="Password">
+        <label>Email</label>
+        <input id="email" type="email" placeholder="Admin email">
 
-    <button onclick="login()">LOGIN</button>
-    <p id="error"></p>
+        <label>Password</label>
+        <input id="password" type="password" placeholder="Admin password">
+
+        <button id="loginBtn">LOGIN</button>
+
+        <p class="message" id="loginMessage"></p>
+    </div>
+
+    <div id="dashboard">
+
+        <div class="card">
+            <h2>ADMIN DASHBOARD</h2>
+            <p>Authentication: <span class="status">CONNECTED</span></p>
+            <p id="adminEmail"></p>
+            <button id="logoutBtn">LOGOUT</button>
+        </div>
+
+        <div class="card">
+            <h2>COUNTDOWN SETTINGS</h2>
+
+            <label>Target date and time</label>
+            <input type="datetime-local" id="targetDate">
+
+            <label>Subscriber count</label>
+            <input type="number" id="subscribers" min="0">
+
+            <button id="saveCountdown">SAVE COUNTDOWN</button>
+        </div>
+
+        <div class="card">
+            <h2>SOUND SETTINGS</h2>
+
+            <p>Sound: <span id="soundStatus">OFF</span></p>
+
+            <button id="soundToggle">ENABLE SOUND</button>
+
+            <label>Volume</label>
+            <input type="range" id="volume" min="0" max="100" value="35">
+
+            <p id="volumeText">35%</p>
+
+            <button id="previewBtn">PREVIEW TICKING SOUND</button>
+            <button id="saveSound">SAVE SOUND SETTINGS</button>
+
+            <audio id="tick" src="assets/ticking.mp3"></audio>
+        </div>
+
+        <div class="card">
+            <h2>BROADCAST STATUS</h2>
+
+            <p>Status: <span class="status">NOT CONNECTED</span></p>
+
+            <small>
+                Actual YouTube broadcasting will be connected
+                separately. This panel does not start a stream.
+            </small>
+        </div>
+
+        <p class="message" id="dashboardMessage"></p>
+
+    </div>
 </div>
 
-<div id="dashboard">
+<script type="module">
 
-<div class="card">
-    <h2>COUNTDOWN SETTINGS</h2>
+import { supabase } from './supabase.js';
 
-    <label>Target Date</label>
-    <input type="datetime-local" id="targetDate">
+const $ = id => document.getElementById(id);
 
-    <label>Subscriber Count</label>
-    <input type="number" id="subscribers" min="0">
-
-    <button onclick="saveCountdown()">SAVE SETTINGS</button>
-</div>
-
-<div class="card">
-    <h2>SOUND SETTINGS</h2>
-
-    <button onclick="toggleSound()">TOGGLE SOUND</button>
-
-    <label>Volume</label>
-    <input type="range" id="volume" min="0" max="100" value="35">
-
-    <button onclick="previewSound()">PREVIEW SOUND</button>
-
-    <audio id="tick" src="assets/ticking.mp3"></audio>
-</div>
-
-<div class="card">
-    <h2>BROADCAST CONTROL</h2>
-
-    <p>Status: <span class="status" id="status">OFFLINE</span></p>
-
-    <button onclick="broadcast(true)">START BROADCAST</button>
-    <button onclick="broadcast(false)">STOP BROADCAST</button>
-
-    <small>Demo controls only. These buttons do not start or stop a YouTube livestream.</small>
-</div>
-
-<div class="card">
-    <button onclick="logout()">LOGOUT</button>
-</div>
-
-</div>
-</div>
-
-<script>
-
+let settings = null;
 let soundEnabled = false;
 
-function login() {
+function showMessage(message) {
+    $('dashboardMessage').textContent = message;
+}
 
-    const user = document.getElementById("username").value;
-    const pass = document.getElementById("password").value;
+function toLocalDate(value) {
+    const date = new Date(value);
+    const offset = date.getTimezoneOffset();
 
-    if (user === "admin" && pass === "change-this-demo-password") {
+    return new Date(date.getTime() - offset * 60000)
+        .toISOString().slice(0,16);
+}
 
-        document.getElementById("login").style.display = "none";
-        document.getElementById("dashboard").style.display = "block";
+async function loadSettings() {
 
-        loadSettings();
+    const { data, error } = await supabase
+        .from('nox_settings')
+        .select('*')
+        .eq('id', 1)
+        .single();
 
-    } else {
+    if (error) throw error;
 
-        document.getElementById("error").textContent = "Incorrect login details.";
+    settings = data;
+
+    $('targetDate').value = toLocalDate(data.target_date);
+    $('subscribers').value = data.subscribers;
+
+    soundEnabled = data.sound_enabled;
+
+    $('soundStatus').textContent =
+        soundEnabled ? 'ON' : 'OFF';
+
+    $('soundToggle').textContent =
+        soundEnabled ? 'DISABLE SOUND' : 'ENABLE SOUND';
+
+    $('volume').value = data.volume;
+    $('volumeText').textContent = data.volume + '%';
+}
+
+async function checkAdmin() {
+
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) return false;
+
+    const { data: isAdmin, error } = await supabase.rpc(
+        'is_nox_admin'
+    );
+
+    if (error) throw error;
+
+    if (!isAdmin) {
+        await supabase.auth.signOut();
+        throw new Error('This account is not an authorized admin.');
+    }
+
+    $('adminEmail').textContent = user.email;
+
+    await loadSettings();
+
+    $('login').style.display = 'none';
+    $('dashboard').style.display = 'block';
+
+    return true;
+}
+
+$('loginBtn').addEventListener('click', async () => {
+
+    $('loginMessage').textContent = 'Signing in...';
+
+    try {
+
+        const { error } = await supabase.auth.signInWithPassword({
+            email: $('email').value.trim(),
+            password: $('password').value
+        });
+
+        if (error) throw error;
+
+        await checkAdmin();
+
+    } catch (error) {
+
+        $('loginMessage').textContent = error.message;
 
     }
-}
+});
 
-function loadSettings() {
+$('logoutBtn').addEventListener('click', async () => {
 
-    const settings = JSON.parse(localStorage.getItem("noxSettings")) || {};
+    await supabase.auth.signOut();
 
-    document.getElementById("targetDate").value =
-        settings.targetDate || "2027-12-17T00:00";
+    $('dashboard').style.display = 'none';
+    $('login').style.display = 'block';
 
-    document.getElementById("subscribers").value =
-        settings.subscribers ?? 30;
+});
 
-    document.getElementById("volume").value =
-        settings.volume ?? 35;
+$('saveCountdown').addEventListener('click', async () => {
 
-    soundEnabled = settings.musicEnabled ?? false;
-}
+    try {
 
-function saveCountdown() {
+        const { error } = await supabase
+            .from('nox_settings')
+            .update({
+                target_date: new Date(
+                    $('targetDate').value
+                ).toISOString(),
 
-    const settings = JSON.parse(localStorage.getItem("noxSettings")) || {};
+                subscribers: Number($('subscribers').value)
+            })
+            .eq('id', 1);
 
-    settings.targetDate =
-        document.getElementById("targetDate").value;
+        if (error) throw error;
 
-    settings.subscribers =
-        Number(document.getElementById("subscribers").value);
+        showMessage('Countdown and subscribers saved successfully!');
 
-    settings.volume =
-        Number(document.getElementById("volume").value);
+    } catch (error) {
 
-    settings.musicEnabled = soundEnabled;
+        showMessage(error.message);
 
-    localStorage.setItem("noxSettings", JSON.stringify(settings));
+    }
 
-    alert("Settings saved in this browser!");
-}
+});
 
-function toggleSound() {
+$('soundToggle').addEventListener('click', () => {
 
     soundEnabled = !soundEnabled;
 
-    alert(soundEnabled ? "Sound enabled" : "Sound disabled");
-}
+    $('soundStatus').textContent =
+        soundEnabled ? 'ON' : 'OFF';
 
-function previewSound() {
+    $('soundToggle').textContent =
+        soundEnabled ? 'DISABLE SOUND' : 'ENABLE SOUND';
 
-    const audio = document.getElementById("tick");
+});
 
-    audio.volume =
-        document.getElementById("volume").value / 100;
+$('volume').addEventListener('input', () => {
 
+    $('volumeText').textContent =
+        $('volume').value + '%';
+
+});
+
+$('previewBtn').addEventListener('click', async () => {
+
+    const audio = $('tick');
+
+    audio.volume = $('volume').value / 100;
     audio.currentTime = 0;
 
-    audio.play().catch(() => {
-        alert("Unable to play sound.");
-    });
-}
+    try {
+        await audio.play();
+    } catch {
+        showMessage('Could not play ticking.mp3.');
+    }
 
-function broadcast(state) {
+});
 
-    document.getElementById("status").textContent =
-        state ? "DEMO ONLINE" : "OFFLINE";
+$('saveSound').addEventListener('click', async () => {
 
-    alert("Demo status changed. YouTube broadcasting is not connected.");
-}
+    try {
 
-function logout() {
+        const { error } = await supabase
+            .from('nox_settings')
+            .update({
+                sound_enabled: soundEnabled,
+                volume: Number($('volume').value)
+            })
+            .eq('id', 1);
 
-    document.getElementById("dashboard").style.display = "none";
-    document.getElementById("login").style.display = "block";
+        if (error) throw error;
+
+        showMessage('Shared sound settings saved!');
+
+    } catch (error) {
+
+        showMessage(error.message);
+
+    }
+
+});
+
+try {
+
+    await checkAdmin();
+
+} catch (error) {
+
+    $('loginMessage').textContent = error.message;
 
 }
 
